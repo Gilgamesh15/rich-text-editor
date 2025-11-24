@@ -19,7 +19,7 @@
       }
     ],
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./src/*"]
     }
   },
   "include": [
@@ -29,7 +29,7 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
     "**/*.mts",
-    "stories/rich-text-editor.stories.tsx"
+    "src/stories/rich-text-editor.stories.tsx"
   ],
   "exclude": ["node_modules"]
 }
