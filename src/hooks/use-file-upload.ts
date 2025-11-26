@@ -1,19 +1,19 @@
 import React from "react";
 
-type FileItem<TApiReturn> = {
+type FileItem<TResult> = {
   id: string;
   file: File;
 } & (
   | { status: "uploading" | "error"; info: null }
   | {
       status: "success";
-      info: TApiReturn;
+      info: TResult;
     }
 );
 
-interface UseFileUploadArgs<TApiReturn> {
-  defaultValues?: FileItem<TApiReturn>[];
-  upload: (file: File) => Promise<TApiReturn>;
+interface UseFileUploadArgs<TResult> {
+  defaultValues?: FileItem<TResult>[];
+  upload: (file: File) => Promise<TResult>;
   minSize?: number;
   maxSize?: number;
   accept?: {
@@ -22,18 +22,18 @@ interface UseFileUploadArgs<TApiReturn> {
   maxFiles?: number;
   onError?: (error: unknown) => void;
   onValidationError?: (file: File, error: string) => void;
-  onSuccess?: (url: TApiReturn) => void;
+  onSuccess?: (response: TResult) => void;
 }
 
-interface UseFileUploadReturn<TApiReturn> {
-  fileItems: FileItem<TApiReturn>[];
-  handleFilesUpload: (files: File[]) => Promise<TApiReturn[]>;
-  handleFileUpload: (file: File) => Promise<TApiReturn | null>;
+interface UseFileUploadReturn<TResult> {
+  fileItems: FileItem<TResult>[];
+  handleFilesUpload: (files: File[]) => Promise<TResult[]>;
+  handleFileUpload: (file: File) => Promise<TResult | null>;
   handleFileRemove: (ids: string) => void;
   clearAllFiles: () => void;
 }
 
-export const useFileUpload = <TApiReturn>({
+export const useFileUpload = <TResult>({
   defaultValues = [],
   upload,
   minSize,
@@ -43,9 +43,9 @@ export const useFileUpload = <TApiReturn>({
   onError,
   onValidationError,
   onSuccess
-}: UseFileUploadArgs<TApiReturn>): UseFileUploadReturn<TApiReturn> => {
+}: UseFileUploadArgs<TResult>): UseFileUploadReturn<TResult> => {
   const [fileItems, setFileItems] =
-    React.useState<FileItem<TApiReturn>[]>(defaultValues);
+    React.useState<FileItem<TResult>[]>(defaultValues);
 
   const validate = React.useCallback(
     (file: File): string | null => {
@@ -100,7 +100,7 @@ export const useFileUpload = <TApiReturn>({
 
       const fileId = crypto.randomUUID();
 
-      const newFileItem: FileItem<TApiReturn> = {
+      const newFileItem: FileItem<TResult> = {
         id: fileId,
         file,
         status: "uploading",
@@ -143,8 +143,8 @@ export const useFileUpload = <TApiReturn>({
       const results = await Promise.all(file.map((f) => handleFileUpload(f)));
 
       return results.filter(
-        (result): result is Awaited<TApiReturn> => result !== null
-      ) as TApiReturn[];
+        (result): result is Awaited<TResult> => result !== null
+      ) as TResult[];
     },
     [handleFileUpload]
   );
