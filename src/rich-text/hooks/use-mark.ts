@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
-import { useCurrentEditor, type Editor } from "@tiptap/react";
+import { type Editor } from "@tiptap/react";
 import { isMarkInSchema, isNodeTypeSelected } from "@/rich-text/utils";
+import { useRichTextEditor } from "./use-tiptap-editor";
 
 export const MARK_VARIANTS = [
   "bold",
@@ -24,7 +25,7 @@ export interface UseMarkConfig {
   onError?: () => void;
 }
 
-const checkCanExecute = ({
+export const checkCanToggle = ({
   editor,
   markVariant
 }: {
@@ -41,7 +42,7 @@ const checkCanExecute = ({
   return editor.can().toggleMark(markVariant);
 };
 
-const checkIsActive = ({
+export const checkIsActive = ({
   editor,
   markVariant
 }: {
@@ -52,7 +53,7 @@ const checkIsActive = ({
   return editor.isActive(markVariant);
 };
 
-export function performExecute({
+export function performToggle({
   editor,
   markVariant
 }: {
@@ -60,12 +61,12 @@ export function performExecute({
   markVariant: MarkVariant;
 }): boolean {
   if (!editor || !editor.isEditable) return false;
-  if (!checkCanExecute({ editor, markVariant })) return false;
+  if (!checkCanToggle({ editor, markVariant })) return false;
 
   return editor.chain().focus().toggleMark(markVariant).run();
 }
 
-const checkShouldShow = ({
+export const checkShouldShow = ({
   editor,
   markVariant,
   hideWhenUnavailable
@@ -78,7 +79,7 @@ const checkShouldShow = ({
   if (!isMarkInSchema(markVariant, editor)) return false;
 
   if (hideWhenUnavailable && !editor.isActive("code")) {
-    return checkCanExecute({ editor, markVariant });
+    return checkCanToggle({ editor, markVariant });
   }
 
   return true;
@@ -91,7 +92,7 @@ export function useMark({
   hideWhenUnavailable = false,
   markVariant
 }: UseMarkConfig) {
-  const { editor } = useCurrentEditor();
+  const editor = useRichTextEditor();
 
   const [isVisible, setIsVisible] = React.useState<boolean>(true);
 
@@ -115,17 +116,18 @@ export function useMark({
 
   const isActive = checkIsActive({ editor, markVariant });
 
-  const canToggle = checkCanExecute({ editor, markVariant });
+  const canToggle = checkCanToggle({ editor, markVariant });
 
   const handleToggle = React.useCallback(() => {
     onExecute?.();
-    const success = performExecute({ editor, markVariant });
+    const success = performToggle({ editor, markVariant });
     if (success) {
       onSuccess?.();
     } else {
       onError?.();
     }
-  }, [editor, markVariant, onExecute, onSuccess, onError]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor, markVariant]);
 
   return {
     isVisible,

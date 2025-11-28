@@ -13,15 +13,14 @@ import {
   Heading2Icon,
   Heading3Icon,
   Heading4Icon,
-  Heading5Icon,
-  Heading6Icon
+  Heading5Icon
 } from "lucide-react";
 import {
   Level,
   LEVELS,
   useHeading,
   UseHeadingConfig,
-  useHeadingDropdownMenu
+  useHeadingLevel
 } from "../hooks/use-heading";
 import { RichTextEditorDropdownMenuTrigger } from "../primitives/rich-text-editor-dropdown-menu-trigger copy";
 import { RichTextDropdownMenuItem } from "../primitives/rich-text-editor-dropdown-menu-item";
@@ -36,8 +35,7 @@ export const OPTIONS_ICONS: Record<Level, LucideIcon> = {
   2: Heading2Icon,
   3: Heading3Icon,
   4: Heading4Icon,
-  5: Heading5Icon,
-  6: Heading6Icon
+  5: Heading5Icon
 };
 
 export const OPTIONS_SHORTCUT_KEYS: Record<Level, string> = {
@@ -45,8 +43,7 @@ export const OPTIONS_SHORTCUT_KEYS: Record<Level, string> = {
   2: "ctrl+alt+2",
   3: "ctrl+alt+3",
   4: "ctrl+alt+4",
-  5: "ctrl+alt+5",
-  6: "ctrl+alt+6"
+  5: "ctrl+alt+5"
 };
 
 const getOptionText = (level: Level): string => `Heading ${level}`;
@@ -64,10 +61,9 @@ const HeadingDropdownMenu = ({
     showShortcut?: boolean;
     showChevron?: boolean;
   }) => {
-  const { isVisible, isActive, activeOption, canToggle } =
-    useHeadingDropdownMenu({
-      hideWhenUnavailable
-    });
+  const { isVisible, isActive, activeOption, canToggle } = useHeading({
+    hideWhenUnavailable
+  });
 
   if (!isVisible) {
     return null;
@@ -118,7 +114,7 @@ const HeadingDropdownMenuItem = ({
     level: Level;
     showShortcut?: boolean;
   }) => {
-  const { isVisible, isActive, handleToggle, canToggle } = useHeading({
+  const { isVisible, isActive, handleToggle, canToggle } = useHeadingLevel({
     level,
     hideWhenUnavailable,
     onExecute,

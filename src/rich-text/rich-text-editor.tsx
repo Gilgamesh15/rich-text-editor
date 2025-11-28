@@ -15,7 +15,7 @@ import { ListDropdownMenu } from "./ui/list-button";
 import { BlockquoteButton } from "./ui/blockquote-button";
 import { CodeBlockButton } from "./ui/code-block-button";
 import { MarkButton } from "./ui/mark-button";
-import LinkPopover from "./ui/link-popover";
+import LinkPopover from "./ui/link-button";
 import { TextAlignButton } from "./ui/text-align-button";
 import { ImageUploadButton } from "./ui/image-upload-button";
 

@@ -23,7 +23,7 @@ export interface UseTextAlignConfig {
   onError?: () => void;
 }
 
-const checkCanExecute = ({
+export const checkCanSet = ({
   editor,
   alignVariant
 }: {
@@ -48,7 +48,7 @@ const hasSetTextAlign = (
   return "setTextAlign" in commands;
 };
 
-const checkIsActive = ({
+export const checkIsActive = ({
   editor,
   alignVariant
 }: {
@@ -59,7 +59,7 @@ const checkIsActive = ({
   return editor.isActive({ textAlign: alignVariant });
 };
 
-const execute = ({
+export const performSet = ({
   editor,
   alignVariant
 }: {
@@ -67,7 +67,7 @@ const execute = ({
   alignVariant: TextAlignVariant;
 }): boolean => {
   if (!editor || !editor.isEditable) return false;
-  if (!checkCanExecute({ editor, alignVariant })) return false;
+  if (!checkCanSet({ editor, alignVariant })) return false;
 
   const chain = editor.chain().focus();
   if (hasSetTextAlign(chain)) {
@@ -90,7 +90,7 @@ export const checkShouldShow = ({
   if (!isExtensionAvailable(editor, "textAlign")) return false;
 
   if (hideWhenUnavailable && !editor.isActive("code")) {
-    return checkCanExecute({ editor, alignVariant });
+    return checkCanSet({ editor, alignVariant });
   }
 
   return true;
@@ -98,7 +98,10 @@ export const checkShouldShow = ({
 
 export function useTextAlign({
   hideWhenUnavailable = false,
-  alignVariant
+  alignVariant,
+  onExecute,
+  onSuccess,
+  onError
 }: UseTextAlignConfig) {
   const { editor } = useCurrentEditor();
   const [isVisible, setIsVisible] = React.useState<boolean>(true);
@@ -123,18 +126,26 @@ export function useTextAlign({
 
   const isActive = checkIsActive({ editor, alignVariant });
 
-  const canToggle = checkCanExecute({ editor, alignVariant });
+  const canSet = checkCanSet({ editor, alignVariant });
 
-  const handleToggle = React.useCallback(() => {
+  const handleSet = React.useCallback(() => {
     if (!editor) return false;
 
-    return execute({ editor, alignVariant });
+    onExecute?.();
+    const success = performSet({ editor, alignVariant });
+    if (success) {
+      onSuccess?.();
+    } else {
+      onError?.();
+    }
+    return success;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, alignVariant]);
 
   return {
     isVisible,
     isActive,
-    handleToggle,
-    canToggle
+    handleSet,
+    canSet
   };
 }

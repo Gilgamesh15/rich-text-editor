@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { useCurrentEditor, type Editor } from "@tiptap/react";
+import { type Editor } from "@tiptap/react";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import {
   findNodePosition,
@@ -10,6 +10,7 @@ import {
   isValidPosition,
   selectionWithinConvertibleTypes
 } from "@/rich-text/utils";
+import { useRichTextEditor } from "./use-tiptap-editor";
 
 export interface UseCodeBlockConfig {
   hideWhenUnavailable?: boolean;
@@ -18,12 +19,12 @@ export interface UseCodeBlockConfig {
   onError?: () => void;
 }
 
-const checkIsActive = ({ editor }: { editor: Editor | null }): boolean => {
+export const checkIsActive = ({ editor }: { editor: Editor | null }): boolean => {
   if (!editor || !editor.isEditable) return false;
   return editor?.isActive("codeBlock") || false;
 };
 
-const checkShouldShow = ({
+export const checkShouldShow = ({
   editor,
   hideWhenUnavailable
 }: {
@@ -34,13 +35,13 @@ const checkShouldShow = ({
   if (!isNodeInSchema("codeBlock", editor)) return false;
 
   if (hideWhenUnavailable && !editor.isActive("code")) {
-    return checkCanExecute({ editor });
+    return checkCanToggle({ editor });
   }
 
   return true;
 };
 
-const checkCanExecute = ({
+export const checkCanToggle = ({
   editor,
   turnInto = true
 }: {
@@ -80,9 +81,9 @@ const checkCanExecute = ({
   );
 };
 
-const performExecute = ({ editor }: { editor: Editor | null }): boolean => {
+export const performToggle = ({ editor }: { editor: Editor | null }): boolean => {
   if (!editor || !editor.isEditable) return false;
-  if (!checkCanExecute({ editor })) return false;
+  if (!checkCanToggle({ editor })) return false;
 
   try {
     const view = editor.view;
@@ -147,7 +148,7 @@ export const useCodeBlock = ({
   onSuccess,
   onError
 }: UseCodeBlockConfig) => {
-  const { editor } = useCurrentEditor();
+  const editor = useRichTextEditor();
   const [isVisible, setIsVisible] = React.useState<boolean>(true);
 
   React.useEffect(() => {
@@ -168,19 +169,20 @@ export const useCodeBlock = ({
 
   const isActive = checkIsActive({ editor });
 
-  const canToggle = checkCanExecute({ editor });
+  const canToggle = checkCanToggle({ editor });
 
   const handleToggle = React.useCallback(() => {
     onExecute?.();
 
-    const success = performExecute({ editor });
+    const success = performToggle({ editor });
 
     if (success) {
       onSuccess?.();
     } else {
       onError?.();
     }
-  }, [editor, onError, onExecute, onSuccess]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor]);
 
   return {
     isVisible,

@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
-import { useCurrentEditor, type Editor } from "@tiptap/react";
+import { type Editor } from "@tiptap/react";
 import { isNodeTypeSelected } from "@/rich-text/utils";
+import { useRichTextEditor } from "./use-tiptap-editor";
 
 export type UndoRedoAction = "undo" | "redo";
 
@@ -61,9 +62,12 @@ const execute = ({
 
 export const useUndoRedo = ({
   action,
-  hideWhenUnavailable = false
+  hideWhenUnavailable = false,
+  onExecute,
+  onSuccess,
+  onError
 }: UseUndoRedoConfig) => {
-  const { editor } = useCurrentEditor();
+  const editor = useRichTextEditor();
   const [isVisible, setIsVisible] = React.useState<boolean>(true);
 
   React.useEffect(() => {
@@ -82,14 +86,23 @@ export const useUndoRedo = ({
     };
   }, [action, editor, hideWhenUnavailable, setIsVisible]);
 
-  const isActive = editor?.isActive("blockquote") || false;
+  // Undo/redo actions don't have an "active" state
+  const isActive = false;
 
   const canExecute = checkCanExecute({ editor, action });
 
   const handleExecute = React.useCallback(() => {
     if (!editor) return false;
 
-    return execute({ editor, action });
+    onExecute?.();
+    const success = execute({ editor, action });
+    if (success) {
+      onSuccess?.();
+    } else {
+      onError?.();
+    }
+    return success;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, action]);
 
   return {

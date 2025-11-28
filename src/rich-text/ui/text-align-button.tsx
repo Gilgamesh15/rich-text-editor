@@ -43,7 +43,7 @@ export const TextAlignButton = ({
   React.ComponentProps<typeof Button> & {
     showShortcut?: boolean;
   }) => {
-  const { isVisible, canToggle, isActive, handleToggle } = useTextAlign({
+  const { isVisible, canSet, isActive, handleSet } = useTextAlign({
     editor: providedEditor,
     hideWhenUnavailable,
     alignVariant,
@@ -59,8 +59,8 @@ export const TextAlignButton = ({
   return (
     <RichTextEditorButton
       isActive={isActive}
-      disabled={!canToggle}
-      onClick={handleToggle}
+      disabled={!canSet}
+      onClick={handleSet}
       icon={ICONS[alignVariant]}
       tooltip={LABELS[alignVariant]}
       shortcutKeys={SHORTCUT_KEYS[alignVariant]}

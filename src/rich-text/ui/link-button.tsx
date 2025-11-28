@@ -21,41 +21,29 @@ import { RichTextEditorPopoverTrigger } from "../primitives/rich-text-editor-pop
 
 export const LinkPopover = ({
   hideWhenUnavailable = false,
-  onOpenChange,
   autoOpenOnLinkActive = true,
   ...props
 }: UseLinkPopoverConfig &
   React.ComponentProps<typeof Button> & {
-    onOpenChange?: (isOpen: boolean) => void;
     autoOpenOnLinkActive?: boolean;
   }) => {
+  const [url, setUrl] = React.useState("");
   const [isOpen, setIsOpen] = React.useState(false);
 
-  const {
-    isVisible,
-    canExecute,
-    isActive,
-    url,
-    setUrl,
-    handleExecute,
-    handleRemove,
-    handleOpen
-  } = useLink({
-    hideWhenUnavailable
-  });
-
-  const handleOnOpenChange = React.useCallback(
-    (nextIsOpen: boolean) => {
-      setIsOpen(nextIsOpen);
-      onOpenChange?.(nextIsOpen);
+  const { isVisible, isActive, canSet, handleSet, handleUnset } = useLink({
+    hideWhenUnavailable,
+    onSetSuccess: () => {
+      setIsOpen(false);
+      setUrl("");
     },
-    [onOpenChange]
-  );
-
-  const handleSetLink = React.useCallback(() => {
-    handleExecute();
-    setIsOpen(false);
-  }, [handleExecute]);
+    onUnsetSuccess: () => {
+      setUrl("");
+      setIsOpen(false);
+    },
+    onEditorUrlChange: (editorUrl) => {
+      setUrl(editorUrl);
+    }
+  });
 
   React.useEffect(() => {
     if (autoOpenOnLinkActive && isActive) {
@@ -66,7 +54,7 @@ export const LinkPopover = ({
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
       event.preventDefault();
-      handleExecute();
+      handleSet(url);
     }
   };
 
@@ -75,16 +63,16 @@ export const LinkPopover = ({
   }
 
   return (
-    <Popover open={isOpen} onOpenChange={handleOnOpenChange}>
+    <Popover open={isOpen} onOpenChange={setIsOpen}>
       <RichTextEditorPopoverTrigger
         isActive={isActive}
-        disabled={!canExecute}
+        disabled={!canSet}
         tooltip="Link"
         icon={LinkIcon}
         {...props}
       />
 
-      <PopoverContent>
+      <PopoverContent onOpenAutoFocus={(e) => e.preventDefault()}>
         <ButtonGroup>
           <ButtonGroup>
             <Input
@@ -103,7 +91,7 @@ export const LinkPopover = ({
                 <Button
                   variant="secondary"
                   size="icon"
-                  onClick={handleSetLink}
+                  onClick={() => handleSet(url)}
                   disabled={!url && !isActive}
                 >
                   <CornerDownLeftIcon />
@@ -118,7 +106,9 @@ export const LinkPopover = ({
                 <Button
                   variant="secondary"
                   size="icon"
-                  onClick={() => handleOpen()}
+                  onClick={() => {
+                    window.open(url, "_blank");
+                  }}
                   disabled={!url && !isActive}
                 >
                   <ExternalLinkIcon />
@@ -132,7 +122,7 @@ export const LinkPopover = ({
                 <Button
                   variant="secondary"
                   size="icon"
-                  onClick={handleRemove}
+                  onClick={handleUnset}
                   disabled={!url && !isActive}
                 >
                   <TrashIcon />

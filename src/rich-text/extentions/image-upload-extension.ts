@@ -2,11 +2,7 @@ import { mergeAttributes, Node } from "@tiptap/react";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import { ImageUploadNode as ImageUploadNodeComponent } from "../nodes/image-upload-node";
 
-export type UploadFunction = (
-  file: File,
-  onProgress?: (event: { progress: number }) => void,
-  abortSignal?: AbortSignal
-) => Promise<string>;
+export type UploadFunction = (file: File) => Promise<string>;
 
 export interface ImageUploadNodeOptions {
   accept?: {

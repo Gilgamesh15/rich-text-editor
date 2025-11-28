@@ -1,27 +1,27 @@
 "use client";
 
 import React from "react";
-import { useCurrentEditor, type Editor } from "@tiptap/react";
-import {
-  isMarkInSchema,
-  isNodeTypeSelected,
-  sanitizeUrl
-} from "@/rich-text/utils";
+import { type Editor } from "@tiptap/react";
+import { isMarkInSchema, isNodeTypeSelected } from "@/rich-text/utils";
+import { useRichTextEditor } from "./use-tiptap-editor";
 
 export interface UseLinkPopoverConfig {
-  editor?: Editor | null;
   hideWhenUnavailable?: boolean;
-  onExecute?: () => void;
-  onSuccess?: () => void;
-  onError?: () => void;
+  onSet?: () => void;
+  onSetSuccess?: () => void;
+  onSetError?: () => void;
+  onUnset?: () => void;
+  onUnsetSuccess?: () => void;
+  onUnsetError?: () => void;
+  onEditorUrlChange?: (url: string) => void;
 }
 
-const checkIsActive = ({ editor }: { editor: Editor | null }): boolean => {
+export const checkIsActive = ({ editor }: { editor: Editor | null }): boolean => {
   if (!editor || !editor.isEditable) return false;
   return editor.isActive("link");
 };
 
-const checkShouldShow = ({
+export const checkShouldShow = ({
   editor,
   hideWhenUnavailable
 }: {
@@ -35,13 +35,13 @@ const checkShouldShow = ({
   }
 
   if (hideWhenUnavailable && !editor.isActive("code")) {
-    return checkCanExecute({ editor });
+    return checkCanSet({ editor });
   }
 
   return true;
 };
 
-const checkCanExecute = ({ editor }: { editor: Editor | null }): boolean => {
+export const checkCanSet = ({ editor }: { editor: Editor | null }): boolean => {
   if (!editor || !editor.isEditable) return false;
 
   // The third argument 'true' checks whether the current selection is inside an image caption, and prevents setting a link there
@@ -50,77 +50,96 @@ const checkCanExecute = ({ editor }: { editor: Editor | null }): boolean => {
   return editor.can().setMark("link");
 };
 
-export function useLink({ hideWhenUnavailable = false }: UseLinkPopoverConfig) {
-  const { editor } = useCurrentEditor();
-  const [url, setUrl] = React.useState<string>("");
+export const performSet = ({
+  editor,
+  url
+}: {
+  editor: Editor | null;
+  url: string;
+}): boolean => {
+  if (!editor || !editor.isEditable) return false;
+  if (!checkCanSet({ editor })) return false;
 
-  React.useEffect(() => {
-    if (!editor) return;
+  const { selection } = editor.state;
+  const isEmpty = selection.empty;
 
-    // Get URL immediately on mount
-    const { href } = editor.getAttributes("link");
+  let chain = editor.chain().focus();
 
-    if (checkIsActive({ editor }) && url === null) {
-      setUrl(href || "");
-    }
-  }, [editor, url]);
+  chain = chain.extendMarkRange("link").setLink({ href: url });
+
+  if (isEmpty) {
+    chain = chain.insertContent({ type: "text", text: url });
+  }
+
+  return chain.run();
+};
+
+export const performUnset = ({ editor }: { editor: Editor | null }): boolean => {
+  if (!editor || !editor.isEditable) return false;
+  if (!checkIsActive({ editor })) return false;
+
+  return editor
+    .chain()
+    .focus()
+    .extendMarkRange("link")
+    .unsetLink()
+    .setMeta("preventAutolink", true)
+    .run();
+};
+
+export function useLink({
+  hideWhenUnavailable = false,
+  onEditorUrlChange,
+  onSet,
+  onSetError,
+  onSetSuccess,
+  onUnset,
+  onUnsetError,
+  onUnsetSuccess
+}: UseLinkPopoverConfig) {
+  const editor = useRichTextEditor();
 
   React.useEffect(() => {
     if (!editor) return;
 
     const updateLinkState = () => {
       const { href } = editor.getAttributes("link");
-      setUrl(href || "");
+      onEditorUrlChange?.(href || "");
     };
 
     editor.on("selectionUpdate", updateLinkState);
     return () => {
       editor.off("selectionUpdate", updateLinkState);
     };
-  }, [editor]);
+  }, [editor, onEditorUrlChange]);
 
-  const handleExecute = React.useCallback(() => {
-    if (!url || !editor) return;
+  const handleSet = React.useCallback(
+    (url: string) => {
+      if (!editor || !editor.isEditable) return;
 
-    const { selection } = editor.state;
-    const isEmpty = selection.empty;
-
-    let chain = editor.chain().focus();
-
-    chain = chain.extendMarkRange("link").setLink({ href: url });
-
-    if (isEmpty) {
-      chain = chain.insertContent({ type: "text", text: url });
-    }
-
-    chain.run();
-
-    setUrl("");
-  }, [editor, url]);
-
-  const handleRemove = React.useCallback(() => {
-    if (!editor) return;
-    editor
-      .chain()
-      .focus()
-      .extendMarkRange("link")
-      .unsetLink()
-      .setMeta("preventAutolink", true)
-      .run();
-    setUrl("");
-  }, [editor]);
-
-  const handleOpen = React.useCallback(
-    (target: string = "_blank", features: string = "noopener,noreferrer") => {
-      if (!url) return;
-
-      const safeUrl = sanitizeUrl(url, window.location.href);
-      if (safeUrl !== "#") {
-        window.open(safeUrl, target, features);
+      onSet?.();
+      const success = performSet({ editor, url });
+      if (success) {
+        onSetSuccess?.();
+      } else {
+        onSetError?.();
       }
     },
-    [url]
+    [editor, onSetError, onSet, onSetSuccess]
   );
+
+  const handleUnset = React.useCallback(() => {
+    if (!editor || !editor.isEditable) return;
+
+    onUnset?.();
+    const success = performUnset({ editor });
+    if (success) {
+      onUnsetSuccess?.();
+    } else {
+      onUnsetError?.();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor]);
 
   const [isVisible, setIsVisible] = React.useState<boolean>(true);
 
@@ -142,16 +161,13 @@ export function useLink({ hideWhenUnavailable = false }: UseLinkPopoverConfig) {
 
   const isActive = checkIsActive({ editor });
 
-  const canExecute = checkCanExecute({ editor });
+  const canSet = checkCanSet({ editor });
 
   return {
     isVisible,
     isActive,
-    canExecute,
-    url,
-    setUrl,
-    handleExecute,
-    handleRemove,
-    handleOpen
+    canSet,
+    handleSet,
+    handleUnset
   };
 }

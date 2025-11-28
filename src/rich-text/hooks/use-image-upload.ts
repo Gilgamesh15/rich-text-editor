@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
-import { useCurrentEditor, type Editor } from "@tiptap/react";
+import { type Editor } from "@tiptap/react";
 import { isExtensionAvailable } from "@/rich-text/utils";
+import { useRichTextEditor } from "./use-tiptap-editor";
 
 export interface UseImageUploadConfig {
   hideWhenUnavailable?: boolean;
@@ -11,12 +12,12 @@ export interface UseImageUploadConfig {
   onError?: () => void;
 }
 
-const checkIsActive = ({ editor }: { editor: Editor | null }): boolean => {
+export const checkIsActive = ({ editor }: { editor: Editor | null }): boolean => {
   if (!editor || !editor.isEditable) return false;
   return editor.isActive("imageUpload");
 };
 
-const checkShouldShow = ({
+export const checkShouldShow = ({
   editor,
   hideWhenUnavailable
 }: {
@@ -27,22 +28,22 @@ const checkShouldShow = ({
   if (!isExtensionAvailable(editor, "imageUpload")) return false;
 
   if (hideWhenUnavailable && !editor.isActive("code")) {
-    return checkCanExecute({ editor });
+    return checkCanInsert({ editor });
   }
 
   return true;
 };
 
-const checkCanExecute = ({ editor }: { editor: Editor | null }): boolean => {
+export const checkCanInsert = ({ editor }: { editor: Editor | null }): boolean => {
   if (!editor || !editor.isEditable) return false;
   if (!isExtensionAvailable(editor, "imageUpload")) return false;
 
   return editor.can().insertContent({ type: "imageUpload" });
 };
 
-const performExecute = ({ editor }: { editor: Editor | null }): boolean => {
+export const performInsert = ({ editor }: { editor: Editor | null }): boolean => {
   if (!editor || !editor.isEditable) return false;
-  if (!checkCanExecute({ editor })) return false;
+  if (!checkCanInsert({ editor })) return false;
 
   try {
     return editor
@@ -63,7 +64,7 @@ export const useImageUpload = ({
   onSuccess,
   onError
 }: UseImageUploadConfig) => {
-  const { editor } = useCurrentEditor();
+  const editor = useRichTextEditor();
   const [isVisible, setIsVisible] = React.useState<boolean>(true);
 
   React.useEffect(() => {
@@ -84,19 +85,20 @@ export const useImageUpload = ({
 
   const isActive = checkIsActive({ editor });
 
-  const canInsert = checkCanExecute({ editor });
+  const canInsert = checkCanInsert({ editor });
 
   const handleInsert = React.useCallback(() => {
     onExecute?.();
 
-    const success = performExecute({ editor });
+    const success = performInsert({ editor });
 
     if (success) {
       onSuccess?.();
     } else {
       onError?.();
     }
-  }, [editor, onError, onExecute, onSuccess]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor]);
 
   return {
     isVisible,

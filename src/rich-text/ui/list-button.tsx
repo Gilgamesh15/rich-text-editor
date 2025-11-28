@@ -18,7 +18,7 @@ import {
   ListVariant,
   useList,
   UseListConfig,
-  useListDropdownMenu
+  useListVariant
 } from "../hooks/use-list";
 import { RichTextEditorDropdownMenuTrigger } from "../primitives/rich-text-editor-dropdown-menu-trigger copy";
 import { RichTextDropdownMenuItem } from "../primitives/rich-text-editor-dropdown-menu-item";
@@ -56,7 +56,7 @@ export const ListDropdownMenu = ({
     showShortcut?: boolean;
     showChevron?: boolean;
   }) => {
-  const { isVisible, isActive, activeOption, canToggle } = useListDropdownMenu({
+  const { isVisible, isActive, activeOption, canToggle } = useList({
     hideWhenUnavailable
   });
 
@@ -105,7 +105,7 @@ const ListDropdownMenuItem = ({
     listVariant: ListVariant;
     showShortcut?: boolean;
   }) => {
-  const { isVisible, canToggle, isActive, handleToggle } = useList({
+  const { isVisible, canToggle, isActive, handleToggle } = useListVariant({
     hideWhenUnavailable,
     listVariant
   });

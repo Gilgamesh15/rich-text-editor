@@ -10,8 +10,9 @@ import {
   isValidPosition,
   selectionWithinConvertibleTypes
 } from "@/rich-text/utils";
+import { useRichTextEditor } from "./use-tiptap-editor";
 
-export const LEVELS = [1, 2, 3, 4, 5, 6] as const;
+export const LEVELS = [1, 2, 3, 4, 5] as const;
 
 export type Level = (typeof LEVELS)[number];
 
@@ -22,7 +23,7 @@ export interface UseHeadingConfig {
   onError?: () => void;
 }
 
-const checkIsActive = ({
+export const checkIsActive = ({
   editor,
   level
 }: {
@@ -36,7 +37,7 @@ const checkIsActive = ({
     : editor.isActive("heading");
 };
 
-const checkShouldShow = ({
+export const checkShouldShow = ({
   editor,
   level,
   hideWhenUnavailable = false
@@ -49,13 +50,13 @@ const checkShouldShow = ({
   if (!isNodeInSchema("heading", editor)) return false;
 
   if (hideWhenUnavailable && !editor.isActive("code")) {
-    return checkCanExecute({ editor, level });
+    return checkCanToggle({ editor, level });
   }
 
   return true;
 };
 
-const checkCanExecute = ({
+export const checkCanToggle = ({
   editor,
   level,
   turnInto = true
@@ -98,7 +99,7 @@ const checkCanExecute = ({
     : editor.can().setNode("heading") || editor.can().clearNodes();
 };
 
-const performExecute = ({
+export const performToggle = ({
   editor,
   level
 }: {
@@ -107,7 +108,7 @@ const performExecute = ({
 }): boolean => {
   if (!editor || !editor.isEditable) return false;
   const levels = Array.isArray(level) ? level : [level];
-  const toggleLevel = levels.find((l) => checkCanExecute({ editor, level: l }));
+  const toggleLevel = levels.find((l) => checkCanToggle({ editor, level: l }));
 
   if (!toggleLevel) return false;
 
@@ -171,10 +172,10 @@ const performExecute = ({
   }
 };
 
-export const useHeadingDropdownMenu = ({
+export const useHeading = ({
   hideWhenUnavailable = false
 }: UseHeadingConfig) => {
-  const { editor } = useCurrentEditor();
+  const editor = useRichTextEditor();
   const [isVisible, setIsVisible] = React.useState<boolean>(true);
 
   React.useEffect(() => {
@@ -201,7 +202,7 @@ export const useHeadingDropdownMenu = ({
 
   const activeOption = LEVELS.find((level) => checkIsActive({ editor, level }));
 
-  const canToggle = LEVELS.some((level) => checkCanExecute({ editor, level }));
+  const canToggle = LEVELS.some((level) => checkCanToggle({ editor, level }));
 
   return {
     isVisible,
@@ -211,7 +212,7 @@ export const useHeadingDropdownMenu = ({
   };
 };
 
-export const useHeading = ({
+export const useHeadingLevel = ({
   level,
   hideWhenUnavailable = false,
   onExecute,
@@ -241,19 +242,20 @@ export const useHeading = ({
 
   const isActive = checkIsActive({ editor, level });
 
-  const canToggle = checkCanExecute({ editor, level });
+  const canToggle = checkCanToggle({ editor, level });
 
   const handleToggle = React.useCallback(() => {
     onExecute?.();
 
-    const success = performExecute({ editor, level });
+    const success = performToggle({ editor, level });
 
     if (success) {
       onSuccess?.();
     } else {
       onError?.();
     }
-  }, [editor, level, onError, onExecute, onSuccess]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor, level]);
 
   return {
     isVisible,

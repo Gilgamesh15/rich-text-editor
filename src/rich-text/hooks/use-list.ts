@@ -10,6 +10,7 @@ import {
   isValidPosition,
   selectionWithinConvertibleTypes
 } from "@/rich-text/utils";
+import { useRichTextEditor } from "./use-tiptap-editor";
 
 export const LIST_VARIANTS = ["bulletList", "orderedList", "taskList"] as const;
 
@@ -22,13 +23,13 @@ export interface UseListConfig {
   onError?: () => void;
 }
 
-export function checkIsActive({
+export const checkIsActive = ({
   editor,
   listVariant
 }: {
   editor: Editor | null;
   listVariant: ListVariant;
-}): boolean {
+}): boolean => {
   if (!editor || !editor.isEditable) return false;
 
   switch (listVariant) {
@@ -41,9 +42,9 @@ export function checkIsActive({
     default:
       return false;
   }
-}
+};
 
-export function checkShouldShow({
+export const checkShouldShow = ({
   editor,
   listVariant,
   hideWhenUnavailable = false
@@ -51,18 +52,18 @@ export function checkShouldShow({
   editor: Editor | null;
   listVariant: ListVariant;
   hideWhenUnavailable?: boolean;
-}): boolean {
+}): boolean => {
   if (!editor || !editor.isEditable) return false;
   if (!isNodeInSchema(listVariant, editor)) return false;
 
   if (hideWhenUnavailable && !editor.isActive("code")) {
-    return checkCanExecute({ editor, listVariant });
+    return checkCanToggle({ editor, listVariant });
   }
 
   return true;
-}
+};
 
-export function checkCanExecute({
+export const checkCanToggle = ({
   editor,
   listVariant,
   turnInto = true
@@ -70,7 +71,7 @@ export function checkCanExecute({
   editor: Editor | null;
   listVariant: ListVariant;
   turnInto?: boolean;
-}): boolean {
+}): boolean => {
   if (!editor || !editor.isEditable) return false;
   if (
     !isNodeInSchema(listVariant, editor) ||
@@ -120,17 +121,17 @@ export function checkCanExecute({
     default:
       return false;
   }
-}
+};
 
-export function performExecute({
+export const performToggle = ({
   editor,
   listVariant
 }: {
   editor: Editor | null;
   listVariant: ListVariant;
-}): boolean {
+}): boolean => {
   if (!editor || !editor.isEditable) return false;
-  if (!checkCanExecute({ editor, listVariant })) return false;
+  if (!checkCanToggle({ editor, listVariant })) return false;
 
   try {
     const view = editor.view;
@@ -205,7 +206,7 @@ export function performExecute({
   }
 }
 
-export const useListDropdownMenu = ({
+export const useList = ({
   hideWhenUnavailable = false
 }: UseListConfig) => {
   const { editor } = useCurrentEditor();
@@ -240,7 +241,7 @@ export const useListDropdownMenu = ({
   );
 
   const canToggle = LIST_VARIANTS.some((listVariant) =>
-    checkCanExecute({ editor, listVariant })
+    checkCanToggle({ editor, listVariant })
   );
 
   return {
@@ -251,7 +252,7 @@ export const useListDropdownMenu = ({
   };
 };
 
-export const useList = ({
+export const useListVariant = ({
   listVariant,
   hideWhenUnavailable = false,
   onExecute,
@@ -260,7 +261,7 @@ export const useList = ({
 }: UseListConfig & {
   listVariant: ListVariant;
 }) => {
-  const { editor } = useCurrentEditor();
+  const editor = useRichTextEditor();
   const [isVisible, setIsVisible] = React.useState<boolean>(true);
 
   React.useEffect(() => {
@@ -283,19 +284,20 @@ export const useList = ({
 
   const isActive = checkIsActive({ editor, listVariant });
 
-  const canToggle = checkCanExecute({ editor, listVariant });
+  const canToggle = checkCanToggle({ editor, listVariant });
 
   const handleToggle = React.useCallback(() => {
     onExecute?.();
 
-    const success = performExecute({ editor, listVariant });
+    const success = performToggle({ editor, listVariant });
 
     if (success) {
       onSuccess?.();
     } else {
       onError?.();
     }
-  }, [editor, listVariant, onError, onExecute, onSuccess]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor, listVariant]);
 
   return {
     isVisible,
