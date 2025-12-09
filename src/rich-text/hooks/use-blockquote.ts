@@ -139,6 +139,11 @@ export const performToggle = ({ editor }: { editor: Editor | null }): boolean =>
   }
 };
 
+/**
+ * 
+ * @param param0 
+ * @returns 
+ */
 export const useBlockquote = ({
   hideWhenUnavailable = false,
   onExecute,

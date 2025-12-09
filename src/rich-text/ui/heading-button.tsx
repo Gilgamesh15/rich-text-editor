@@ -22,7 +22,7 @@ import {
   UseHeadingConfig,
   useHeadingLevel
 } from "../hooks/use-heading";
-import { RichTextEditorDropdownMenuTrigger } from "../primitives/rich-text-editor-dropdown-menu-trigger copy";
+import { RichTextEditorDropdownMenuTrigger } from "../primitives/rich-text-editor-dropdown-menu-trigger";
 import { RichTextDropdownMenuItem } from "../primitives/rich-text-editor-dropdown-menu-item";
 
 const SHORTCUT_KEY = undefined;

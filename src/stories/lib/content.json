@@ -29,12 +29,6 @@
           "marks": [
             {
               "type": "italic"
-            },
-            {
-              "type": "highlight",
-              "attrs": {
-                "color": "var(--tt-color-highlight-yellow)"
-              }
             }
           ],
           "text": "Simple Editor"
@@ -205,14 +199,7 @@
         },
         {
           "type": "text",
-          "marks": [
-            {
-              "type": "highlight",
-              "attrs": {
-                "color": "var(--tt-color-highlight-blue)"
-              }
-            }
-          ],
+          "marks": [],
           "text": "advanced formatting"
         },
         {

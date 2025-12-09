@@ -4,7 +4,7 @@ import { EditorContent, EditorContext, useEditor } from "@tiptap/react";
 import {
   ButtonGroup,
   ButtonGroupSeparator
-} from "../components/ui/button-group";
+} from "@/components/ui/button-group";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { Content, JSONContent } from "@tiptap/core";
 import { cn } from "@/lib/utils";
